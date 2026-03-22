@@ -1,0 +1,246 @@
+{
+  "info": {
+    "name": "Caregiver API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base_url", "value": "http://localhost:8000"},
+    {"key": "token", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get JWT Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('token', jsonData.access);",
+                  "pm.test('Token received', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(jsonData.access).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin\"\n}"
+            },
+            "url": "{{base_url}}/api/token/"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"paste_refresh_token_here\"\n}"
+            },
+            "url": "{{base_url}}/api/token/refresh/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Visits CRUD",
+      "item": [
+        {
+          "name": "List Visits",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": "{{base_url}}/api/visits/"
+          }
+        },
+        {
+          "name": "List (filter by status)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {
+              "raw": "{{base_url}}/api/visits/?status=scheduled",
+              "host": ["{{base_url}}"],
+              "path": ["api", "visits", ""],
+              "query": [{"key": "status", "value": "scheduled"}]
+            }
+          }
+        },
+        {
+          "name": "List (filter by caregiver)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {
+              "raw": "{{base_url}}/api/visits/?caregiver=2",
+              "host": ["{{base_url}}"],
+              "path": ["api", "visits", ""],
+              "query": [{"key": "caregiver", "value": "2"}]
+            }
+          }
+        },
+        {
+          "name": "List (sorting)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {
+              "raw": "{{base_url}}/api/visits/?ordering=start_date_time",
+              "host": ["{{base_url}}"],
+              "path": ["api", "visits", ""],
+              "query": [{"key": "ordering", "value": "start_date_time"}]
+            }
+          }
+        },
+        {
+          "name": "List (pagination)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {
+              "raw": "{{base_url}}/api/visits/?limit=2&offset=0",
+              "host": ["{{base_url}}"],
+              "path": ["api", "visits", ""],
+              "query": [
+                {"key": "limit", "value": "2"},
+                {"key": "offset", "value": "0"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Visit",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"caregiver\": 2,\n  \"patient\": 3,\n  \"start_date_time\": \"2026-03-23T10:00:00Z\",\n  \"end_date_time\": \"2026-03-23T11:00:00Z\",\n  \"description\": \"Morning checkup\",\n  \"duty_results\": [\n    {\"duty_id\": 1, \"status\": \"not_done\"},\n    {\"duty_id\": 2, \"status\": \"not_done\"}\n  ]\n}"
+            },
+            "url": "{{base_url}}/api/visits/"
+          }
+        },
+        {
+          "name": "Create (max 5 duties error)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"caregiver\": 2,\n  \"patient\": 3,\n  \"start_date_time\": \"2026-03-24T10:00:00Z\",\n  \"end_date_time\": \"2026-03-24T11:00:00Z\",\n  \"duty_results\": [\n    {\"duty_id\": 1, \"status\": \"not_done\"},\n    {\"duty_id\": 2, \"status\": \"not_done\"},\n    {\"duty_id\": 3, \"status\": \"not_done\"},\n    {\"duty_id\": 1, \"status\": \"done\"},\n    {\"duty_id\": 2, \"status\": \"done\"},\n    {\"duty_id\": 3, \"status\": \"done\"}\n  ]\n}"
+            },
+            "url": "{{base_url}}/api/visits/"
+          }
+        },
+        {
+          "name": "Retrieve Visit",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": "{{base_url}}/api/visits/1/"
+          }
+        },
+        {
+          "name": "Update Visit (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\",\n  \"description\": \"Updated description\"\n}"
+            },
+            "url": "{{base_url}}/api/visits/1/"
+          }
+        },
+        {
+          "name": "Update duty results",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {"key": "Authorization", "value": "Bearer {{token}}"},
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"duty_results\": [\n    {\"duty_id\": 1, \"status\": \"done\"},\n    {\"duty_id\": 2, \"status\": \"done\"}\n  ]\n}"
+            },
+            "url": "{{base_url}}/api/visits/1/"
+          }
+        },
+        {
+          "name": "Delete (soft delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": "{{base_url}}/api/visits/1/"
+          }
+        },
+        {
+          "name": "Delete completed (expect 400)",
+          "request": {
+            "method": "DELETE",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": "{{base_url}}/api/visits/2/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stats",
+      "item": [
+        {
+          "name": "Unfinished visits and duties",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": {
+              "raw": "{{base_url}}/api/visits/unfinished/?caregiver_id=2",
+              "host": ["{{base_url}}"],
+              "path": ["api", "visits", "unfinished", ""],
+              "query": [{"key": "caregiver_id", "value": "2"}]
+            }
+          }
+        },
+        {
+          "name": "Unfinished without caregiver_id (expect 400)",
+          "request": {
+            "method": "GET",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+            "url": "{{base_url}}/api/visits/unfinished/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth check",
+      "item": [
+        {
+          "name": "No token (expect 401)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/visits/"
+          }
+        }
+      ]
+    }
+  ]
+}
